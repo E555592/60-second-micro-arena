@@ -1,0 +1,21 @@
+{
+  "name": "60-Second Micro-Arena",
+  "short_name": "Micro-Arena",
+  "description": "٥ تحديات سرعة وتركيز في ٦٠ ثانية مع رابط تحدي مباشر للأصدقاء",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
