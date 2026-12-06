@@ -1,12 +1,64 @@
 /**
- * Shared data-driven Quiz Engine for Football Career, Emoji Movies, Odd Word, and Timeline Clash.
+ * Shared data-driven + procedural Quiz Engine.
+ * Supports huge static decks + procedural Odd-Word & Milestone comparison generation.
  */
 (function (ns) {
   'use strict';
 
   ns.Games = ns.Games || {};
 
-  function createQuizGame({ id, title, icon, hint, packKey, badgeLabel, isLargePrompt, twoCols }) {
+  function buildDynamicOddWordDeck(rng) {
+    const cats = (ns.Packs && ns.Packs.wordCategories) || [];
+    if (cats.length < 2) return [];
+
+    const generated = [];
+    for (let i = 0; i < 24; i++) {
+      const catAIdx = rng.int(0, cats.length - 1);
+      let catBIdx = rng.int(0, cats.length - 1);
+      if (catBIdx === catAIdx) {
+        catBIdx = (catAIdx + 1) % cats.length;
+      }
+      const sameThree = rng.shuffle(cats[catAIdx]).slice(0, 3);
+      const intruder = rng.pick(cats[catBIdx]);
+      generated.push({
+        prompt: 'اختر الكلمة الدخيلة:',
+        options: rng.shuffle([...sameThree, intruder]),
+        odd: intruder
+      });
+    }
+    return generated;
+  }
+
+  function buildDynamicTimelineDeck(rng) {
+    const staticTrivia = (ns.Packs && ns.Packs.timelineClash) || [];
+    const milestones = (ns.Packs && ns.Packs.milestones) || [];
+    const generated = [];
+
+    if (milestones.length >= 3) {
+      for (let i = 0; i < 18; i++) {
+        const a = rng.pick(milestones);
+        let b = rng.pick(milestones);
+        let tries = 0;
+        while ((b.label === a.label || Math.abs(b.year - a.year) < 2) && tries < 10) {
+          b = rng.pick(milestones);
+          tries += 1;
+        }
+        if (b.label !== a.label && Math.abs(b.year - a.year) >= 2) {
+          const older = a.year < b.year ? a : b;
+          const newer = a.year < b.year ? b : a;
+          generated.push({
+            prompt: 'أيهما صدر أولاً؟',
+            answer: older.label,
+            wrong: [newer.label]
+          });
+        }
+      }
+    }
+
+    return rng.shuffle([...staticTrivia, ...generated]);
+  }
+
+  function createQuizGame({ id, title, icon, hint, packKey, badgeLabel, isLargePrompt, twoCols, deckBuilder }) {
     return {
       id,
       title,
@@ -18,8 +70,9 @@
         let locked = false;
         let nextTimer = null;
 
-        const rawPack = (ns.Packs && ns.Packs[packKey]) || [];
-        const deck = rng.shuffle(rawPack);
+        const deck = deckBuilder
+          ? deckBuilder(rng)
+          : rng.shuffle((ns.Packs && ns.Packs[packKey]) || []);
         let deckIdx = 0;
 
         container.innerHTML = `
@@ -111,10 +164,10 @@
     title: 'الكلمة الدخيلة',
     icon: '✍️',
     hint: 'اختر الكلمة المختلفة عن المجموعة',
-    packKey: 'oddWord',
     badgeLabel: '✍️ تصنيف سريع',
     isLargePrompt: false,
-    twoCols: true
+    twoCols: true,
+    deckBuilder: buildDynamicOddWordDeck
   });
 
   ns.Games.timelineClash = createQuizGame({
@@ -122,9 +175,9 @@
     title: 'تك ومعلومات',
     icon: '💡',
     hint: 'اختر الإجابة الصح بأقصى سرعة',
-    packKey: 'timelineClash',
     badgeLabel: '💡 سرعة المعلومة',
     isLargePrompt: false,
-    twoCols: false
+    twoCols: false,
+    deckBuilder: buildDynamicTimelineDeck
   });
 })(window.MicroArena = window.MicroArena || {});
