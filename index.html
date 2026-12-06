@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <title>60-Second Multi-Arena | أرينا الـ ٦٠ ثانية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Progress Bar (Visible in Arena) -->
+    <div id="global-timer-track" class="timer-track hidden" aria-hidden="true">
+      <div id="global-timer-fill" class="timer-fill"></div>
+    </div>
+
+    <!-- SCREEN 1: HOME / MULTI-ARENA SELECTOR -->
+    <section id="screen-home" class="screen active" aria-label="البداية">
+      <header class="top-bar">
+        <button id="btn-open-stats-home" class="icon-pill" type="button" aria-label="سجل الأرقام">
+          <span>📊</span>
+          <span>سجلي</span>
+        </button>
+        <button class="icon-btn sound-toggle-btn" type="button" aria-label="تبديل الصوت" title="الصوت">
+          <span class="sound-icon">🔊</span>
+        </button>
+      </header>
+
+      <main class="home-main">
+        <div class="brand-badge">60-SECOND MULTI-ARENA</div>
+        <h1 class="hero-title">أرينا الـ <span>٦٠</span> ثانية</h1>
+        <p class="hero-subtitle">اختر مجالك، خُض ٥ تحديات متتالية في دقيقة، وتحدَّ أصحابك بنفس الجولة!</p>
+
+        <!-- Tampered Link Warning Banner -->
+        <div id="tamper-banner" class="tamper-banner hidden">
+          ⚠️ تم تعديل رابط التحدي يدوياً — تم فتح الجولة كلعب حر بدون مقارنة رسمية
+        </div>
+
+        <!-- 1v1 Challenge Banner (Shown when opened via challenge URL) -->
+        <div id="challenge-banner" class="challenge-banner hidden">
+          <div id="challenge-arena-crown" class="challenge-crown">⚔️ تحدي مباشر</div>
+          <p id="challenge-intro-text" class="challenge-text"></p>
+          <div class="challenge-meta">
+            <span>الهدف: <strong id="challenge-target-badge">0</strong> نقطة</span>
+            <span>كود الجولة: <strong id="challenge-seed-badge">----</strong></span>
+          </div>
+        </div>
+
+        <!-- Multi-Arena Selector Grid (2x2) -->
+        <div id="arena-selector" class="arena-grid" role="radiogroup" aria-label="اختر الأرينا"></div>
+
+        <div class="home-quick-stat" id="home-best-pill">
+          أعلى رقم في <span id="home-arena-label">الأركيد</span>: <strong id="home-best-score">0</strong> نقطة
+        </div>
+      </main>
+
+      <footer class="home-footer">
+        <button id="btn-start-game" class="btn-primary btn-pulse" type="button">
+          <span id="btn-start-label">ابدأ التحدي</span>
+          <span class="btn-arrow">⚡</span>
+        </button>
+        <button id="btn-daily-challenge" class="btn-daily" type="button">
+          <span>📅</span>
+          <span id="btn-daily-label">تحدي اليوم الموحد</span>
+          <span id="daily-score-tag" class="daily-tag hidden">0</span>
+        </button>
+        <button id="btn-play-fresh" class="btn-ghost hidden" type="button">
+          أو اختر مجالاً آخر والعب جولة جديدة
+        </button>
+      </footer>
+    </section>
+
+    <!-- SCREEN 2: ARENA SCREEN -->
+    <section id="screen-arena" class="screen" aria-label="ساحة اللعب">
+      <header class="arena-hud">
+        <div class="hud-box hud-time" id="hud-time-box">
+          <span class="hud-label">الوقت</span>
+          <span id="hud-timer" class="hud-value tabular-nums">60.0</span>
+        </div>
+
+        <div class="hud-box hud-score">
+          <span class="hud-label">النقاط <span id="hud-combo" class="combo-badge hidden">×1.5</span></span>
+          <div class="score-wrap">
+            <span id="hud-score" class="hud-value tabular-nums">0</span>
+            <span id="score-float" class="score-float" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="hud-right-group">
+          <div class="stage-pill">
+            <span id="hud-stage-num">1</span>/5
+          </div>
+          <button class="icon-btn sound-toggle-btn" type="button" aria-label="تبديل الصوت">
+            <span class="sound-icon">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="arena-challenge-strip">
+        <span id="arena-challenge-name" class="challenge-name-pill">تحدي رد الفعل</span>
+        <span id="arena-challenge-hint" class="challenge-hint-text">اضغط فور اللون الأخضر</span>
+        <span id="arena-subtimer" class="subtimer-pill tabular-nums">12s</span>
+      </div>
+
+      <!-- Main Mini-Game Stage -->
+      <main id="arena-stage" class="arena-stage" aria-live="polite"></main>
+
+      <!-- Snappy Inter-Challenge Transition Overlay -->
+      <div id="stage-transition" class="stage-transition hidden" aria-hidden="true">
+        <div class="transition-card">
+          <div id="transition-step" class="transition-step">التحدي 1 من 5</div>
+          <div id="transition-icon" class="transition-icon">⚡</div>
+          <h2 id="transition-title" class="transition-title">رد الفعل</h2>
+          <p id="transition-desc" class="transition-desc">اضغط فور اللون الأخضر</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: RESULT CARD -->
+    <section id="screen-result" class="screen" aria-label="النتيجة">
+      <header class="top-bar">
+        <button id="btn-result-home" class="icon-pill" type="button">
+          <span>🏠</span>
+          <span>المجالات</span>
+        </button>
+        <span id="result-arena-pill" class="icon-pill">⚡ الأركيد</span>
+        <button id="btn-open-stats-result" class="icon-pill" type="button">
+          <span>📊</span>
+          <span>سجلي</span>
+        </button>
+      </header>
+
+      <main class="result-main">
+        <div id="result-new-record" class="new-record-pill hidden">🏆 رقم قياسي جديد!</div>
+
+        <div class="result-score-card">
+          <div class="result-label">السكور النهائي</div>
+          <div id="result-score" class="result-score tabular-nums">0</div>
+          <div id="result-rank" class="result-rank">صاعقة ⚡</div>
+        </div>
+
+        <!-- 1v1 Duel Result (Only shown in challenge mode) -->
+        <div id="duel-card" class="duel-card hidden">
+          <div id="duel-verdict" class="duel-verdict">فزت في التحدي! 🏆</div>
+          <div id="duel-detail" class="duel-detail"></div>
+        </div>
+
+        <!-- Per-Stage Score Breakdown -->
+        <div id="stage-breakdown" class="stage-breakdown" aria-label="نقاط كل تحدي"></div>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+          <div class="metric-tile">
+            <span class="metric-label">أسرع رد فعل</span>
+            <strong id="metric-reaction" class="metric-val tabular-nums">-- ms</strong>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">الدقة</span>
+            <strong id="metric-accuracy" class="metric-val tabular-nums">0%</strong>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">أعلى Combo</span>
+            <strong id="metric-combo" class="metric-val tabular-nums">×1</strong>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">كود الجولة</span>
+            <strong id="metric-seed" class="metric-val tabular-nums">----</strong>
+          </div>
+        </div>
+
+        <!-- Player Name for Challenge Link -->
+        <div class="name-input-row">
+          <label for="player-name-input" class="name-label">اسمك في التحدي:</label>
+          <input
+            id="player-name-input"
+            class="name-input"
+            type="text"
+            maxlength="16"
+            placeholder="اكتب اسمك (مثلاً: عمرو)"
+            autocomplete="nickname"
+          />
+        </div>
+      </main>
+
+      <footer class="result-footer">
+        <button id="btn-share-challenge" class="btn-primary" type="button">
+          <span>تحدَّ صاحبك بنفس الجولة</span>
+          <span>🔗</span>
+        </button>
+        <div class="result-secondary-actions">
+          <button id="btn-play-again" class="btn-secondary" type="button">جولة جديدة 🔄</button>
+          <button id="btn-replay-seed" class="btn-secondary hidden" type="button">أعد نفس الجولة 🎯</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- SCREEN 4: LOCAL STATS -->
+    <section id="screen-stats" class="screen" aria-label="سجل الأرقام">
+      <header class="top-bar">
+        <button id="btn-stats-back" class="icon-pill" type="button">
+          <span>→</span>
+          <span>رجوع</span>
+        </button>
+        <h2 class="screen-heading">سجل الأرقام</h2>
+        <button id="btn-reset-stats" class="icon-pill danger-pill" type="button" title="مسح السجل">
+          <span>🗑️</span>
+        </button>
+      </header>
+
+      <main class="stats-main">
+        <div class="stats-hero-grid">
+          <div class="stat-card accent-gold">
+            <span class="stat-label">أعلى سكور</span>
+            <strong id="stat-best-score" class="stat-value tabular-nums">0</strong>
+          </div>
+          <div class="stat-card accent-cyan">
+            <span class="stat-label">عدد الجولات</span>
+            <strong id="stat-total-games" class="stat-value tabular-nums">0</strong>
+          </div>
+          <div class="stat-card accent-green">
+            <span class="stat-label">تحديات كسبتها</span>
+            <strong id="stat-challenges-won" class="stat-value tabular-nums">0</strong>
+          </div>
+          <div class="stat-card accent-purple">
+            <span class="stat-label">أسرع رد فعل</span>
+            <strong id="stat-best-reaction" class="stat-value tabular-nums">-- ms</strong>
+          </div>
+        </div>
+
+        <!-- Per-Arena Best Scores -->
+        <div id="stats-arena-bests" class="stats-arena-bests"></div>
+
+        <div class="history-section">
+          <h3 class="history-title">آخر الجولات</h3>
+          <ul id="stats-history-list" class="history-list"></ul>
+        </div>
+      </main>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Scripts loaded cleanly in dependency order (works on both HTTP & file://) -->
+  <script defer src="js/rng.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/arenas.js"></script>
+  <script defer src="js/data/packs.js"></script>
+  <script defer src="js/games/reflex.js"></script>
+  <script defer src="js/games/stroop.js"></script>
+  <script defer src="js/games/flashGrid.js"></script>
+  <script defer src="js/games/speedMath.js"></script>
+  <script defer src="js/games/oddOneOut.js"></script>
+  <script defer src="js/games/perfectStop.js"></script>
+  <script defer src="js/games/numberRush.js"></script>
+  <script defer src="js/games/aimTrainer.js"></script>
+  <script defer src="js/games/shadeHunter.js"></script>
+  <script defer src="js/games/pitchMatch.js"></script>
+  <script defer src="js/games/penaltyFlick.js"></script>
+  <script defer src="js/games/quizArena.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
