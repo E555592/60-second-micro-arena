@@ -21,9 +21,9 @@
       let round = 0;
       let pos = 0;
       let dir = 1;
-      let speed = 1.25; // normalized units per second
+      let speed = 0.55; // normalized units per second — slow enough to react to
       let zoneStart = 0.35;
-      let zoneWidth = 0.24;
+      let zoneWidth = 0.28;
       let lastTime = performance.now();
 
       container.innerHTML = `
@@ -53,9 +53,12 @@
         if (destroyed) return;
         locked = false;
         round += 1;
-        zoneWidth = Math.max(0.14, 0.26 - (round - 1) * 0.025);
+        zoneWidth = Math.max(0.18, 0.28 - (round - 1) * 0.02);
         zoneStart = rng.int(12, Math.round((0.88 - zoneWidth) * 100)) / 100;
-        speed = Math.min(2.25, 1.15 + (round - 1) * 0.18);
+        // Gentle ramp: round 1 crosses the zone in ~0.5s, round 5 in ~0.2s.
+        // The old speeds (1.15–2.25 u/s) left the cursor inside the zone for
+        // only ~0.06–0.23s per pass — too fast for a human to hit.
+        speed = Math.min(1.05, 0.55 + (round - 1) * 0.09);
         pos = rng.next() > 0.5 ? 0.04 : 0.96;
         dir = pos < 0.5 ? 1 : -1;
         lastTime = performance.now();

@@ -538,8 +538,13 @@
     cleanupActiveRun();
 
     const arenaDef = Arenas.getArena(summary.arenaId);
-    const totalAttempts = summary.hits + summary.misses;
-    const accuracy = totalAttempts > 0 ? Math.round((summary.hits / totalAttempts) * 100) : 0;
+    // Accuracy = stages actually won (points > 0) out of all stages.
+    // Counting raw hits/misses ignored stages that ended with no
+    // interaction, so a round could show 100% while whole challenges
+    // scored 0.
+    const stageIds = summary.stageOrder;
+    const stagesWon = stageIds.filter((id) => (summary.stageStats[id]?.points || 0) > 0).length;
+    const accuracy = stageIds.length > 0 ? Math.round((stagesWon / stageIds.length) * 100) : 0;
     const wonChallenge = summary.isDuel && summary.score > summary.duelTarget;
 
     const { stats, isNewBest, isNewArenaBest } = Storage.recordRound({
@@ -548,6 +553,7 @@
       seed: summary.seed,
       fastestMs: summary.fastestMs,
       accuracy,
+      stagesWon,
       wonChallenge,
       isDaily: summary.isDaily,
       dailyDateKey: summary.dailyDateKey

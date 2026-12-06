@@ -84,7 +84,7 @@
     return rec || null;
   }
 
-  function recordRound({ arenaId, score, seed, fastestMs, accuracy, wonChallenge, isDaily, dailyDateKey }) {
+  function recordRound({ arenaId, score, seed, fastestMs, accuracy, stagesWon, wonChallenge, isDaily, dailyDateKey }) {
     const data = load();
     const prevArenaBest = data.arenaBest[arenaId] || 0;
     const isNewBest = score > data.bestScore;
@@ -98,9 +98,10 @@
     }
 
     data.totalGames += 1;
-    if (wonChallenge) {
-      data.challengesWon += 1;
-    }
+    // "Challenges won" counts the stages actually won in this round
+    // (points > 0), so the records panel matches the results screen.
+    // (It used to count only duel wins, so it stayed 0 after normal rounds.)
+    data.challengesWon += Number(stagesWon) || 0;
     if (fastestMs && (!data.bestReactionMs || fastestMs < data.bestReactionMs)) {
       data.bestReactionMs = fastestMs;
     }
